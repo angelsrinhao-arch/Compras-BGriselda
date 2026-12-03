@@ -91,7 +91,7 @@
 
                 <!-- Indicador de estado Firebase -->
                 <span id="firebase-status-pill" title="Estado de conexión en la nube" class="hidden sm:inline-flex items-center gap-1 bg-white/85 border border-black/10 rounded-full px-2 py-1 text-[10px] font-bold text-gray-500 shrink-0">
-                    <i class="fa-solid fa-cloud text-[#3483FA]"></i> Local
+                    <i class="fa-solid fa-cloud text-gray-400"></i> Local
                 </span>
 
                 <!-- Mis compras -->
@@ -667,7 +667,7 @@
                         </h4>
                         <p class="text-[11px] text-gray-600">Sincroniza catálogo, stock, tasa BCV y referencias en tiempo real entre todos los dispositivos.</p>
                     </div>
-                    <span id="adm-firebase-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-gray-200 text-gray-700">Sin configurar</span>
+                    <span id="adm-firebase-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-gray-200 text-gray-700">Modo Local</span>
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Pega tu objeto firebaseConfig (JSON o snippet de Firebase Console)</label>
@@ -837,14 +837,15 @@
         <span id="store-toast-msg">Listo</span>
     </div>
 
-    <script type="module">
-        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-        import {
-            getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs,
-            collection, onSnapshot, writeBatch, increment
-        } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    <script>
+        /* ==================== CLAVES DE ALMACENAMIENTO Y CONSTANTES ==================== */
+        const STORE_STORAGE_KEY = 'bodega_griselda_online_v2';
+        const CART_STORAGE_KEY = 'bodega_griselda_cart_v1';
+        const CUSTOMER_STORAGE_KEY = 'bodega_griselda_customer_v1';
+        const POS_SHARED_STORAGE_KEY = 'pos_comercial_pro_enterprise_v4';
+        const PM_SYNC_ENDPOINT_KEY = 'bodega_griselda_pm_sync_url_v1';
+        const FIREBASE_CONFIG_STORAGE_KEY = 'bodega_griselda_firebase_cfg_v1';
 
-        /* ==================== CONFIGURACIÓN FIREBASE ==================== */
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "",
             authDomain: "",
@@ -854,13 +855,91 @@
             appId: ""
         };
 
-        const FIREBASE_CONFIG_STORAGE_KEY = 'bodega_griselda_firebase_cfg_v1';
+        const BASE_CATEGORIES = [
+            { value: 'Todos', label: 'Todo' },
+            { value: 'Cesta básica', label: 'Cesta básica' },
+            { value: 'Víveres y abarrotes', label: 'Víveres' },
+            { value: 'Perecederos', label: 'Charcutería' },
+            { value: 'Bebidas y refrescos', label: 'Bebidas' },
+            { value: 'Higiene personal y del hogar', label: 'Higiene y hogar' },
+            { value: 'Chucherías y confitería', label: 'Chucherías' },
+            { value: 'Ferretería ligera y misceláneos', label: 'Misceláneos' }
+        ];
+
+        const KNOWN_FULL_CATEGORIES = [
+            'Cesta básica',
+            'Víveres y abarrotes',
+            'Perecederos',
+            'Bebidas y refrescos',
+            'Higiene personal y del hogar',
+            'Chucherías y confitería',
+            'Ferretería ligera y misceláneos'
+        ];
+
+        const defaultStoreState = {
+            storeConfig: {
+                name: 'Bodega Griselda',
+                rif: 'V-12345678-9',
+                phone: '0414-0000000',
+                address: 'Cumaná, Estado Sucre, Venezuela',
+                schedule: 'Lun - Dom: 7:30 AM - 8:30 PM',
+                pmBank: 'Banco de Venezuela (0102)',
+                pmPhone: '0414-0000000',
+                pmId: 'V-12345678'
+            },
+            customCategories: [],
+            adminPin: '1234',
+            exchangeRate: 918.77,
+            usedPmRefs: [],
+            ordersHistory: [],
+            products: [
+                { id: 1, name: 'Harina de Maíz Precocida P.A.N. 1Kg', code: '7591001', category: 'Cesta básica', unitType: 'unit', price: 1.35, stock: 30, image: '' },
+                { id: 2, name: 'Arroz Blanco Tipo I 1Kg', code: '7591002', category: 'Cesta básica', unitType: 'unit', price: 1.25, stock: 35, image: '' },
+                { id: 3, name: 'Aceite Vegetal Comestible 1 Litro', code: '7591003', category: 'Cesta básica', unitType: 'unit', price: 2.70, stock: 20, image: '' },
+                { id: 4, name: 'Pasta Alimenticia Larga / Corta 1Kg', code: '7591007', category: 'Cesta básica', unitType: 'unit', price: 1.50, stock: 25, image: '' },
+                { id: 5, name: 'Azúcar Refinada 1Kg', code: '7591008', category: 'Víveres y abarrotes', unitType: 'unit', price: 1.40, stock: 22, image: '' },
+                { id: 6, name: 'Café Molido Tradicional 500g', code: '7591009', category: 'Víveres y abarrotes', unitType: 'unit', price: 3.80, stock: 15, image: '' },
+                { id: 7, name: 'Queso Blanco Duro Llanero (Por Kg)', code: '7591004', category: 'Perecederos', unitType: 'kg', price: 6.00, stock: 12, image: '' },
+                { id: 8, name: 'Jamón de Pierna Rebanado (Por Kg)', code: '7591010', category: 'Perecederos', unitType: 'kg', price: 7.50, stock: 8, image: '' },
+                { id: 9, name: 'Refresco Cola 2 Litros', code: '7591005', category: 'Bebidas y refrescos', unitType: 'unit', price: 2.00, stock: 24, image: '' },
+                { id: 10, name: 'Jugo Pasteurizado 1 Litro', code: '7591011', category: 'Bebidas y refrescos', unitType: 'unit', price: 1.65, stock: 16, image: '' },
+                { id: 11, name: 'Jabón en Polvo Detergente 1Kg', code: '7591006', category: 'Higiene personal y del hogar', unitType: 'unit', price: 2.90, stock: 18, image: '' },
+                { id: 12, name: 'Galletas Dulces Tipo María Paquete', code: '7591012', category: 'Chucherías y confitería', unitType: 'unit', price: 1.10, stock: 28, image: '' }
+            ]
+        };
+
+        let storeState = JSON.parse(JSON.stringify(defaultStoreState));
+        let cart = [];
+        let activeCategory = 'Todos';
+        let lastGeneratedOrderText = '';
+        let detailQty = 1;
+        let currentBannerIdx = 0;
+        let pendingPmReceiptDataUrl = '';
+        let pendingPmReceiptName = '';
+
+        /* ==================== ESTADO DINÁMICO DE FIREBASE (NO BLOQUEANTE) ==================== */
+        let fbSdk = null;
         let fbApp = null;
         let fbDb = null;
         let fbConnected = false;
         let fbUnsubProducts = null;
         let fbUnsubOrders = null;
         let fbUnsubConfig = null;
+
+        async function loadFirebaseSdk() {
+            if (fbSdk) return fbSdk;
+            try {
+                const [appMod, fsMod] = await Promise.all([
+                    import("https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js"),
+                    import("https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js")
+                ]);
+                fbSdk = { ...appMod, ...fsMod };
+                return fbSdk;
+            } catch (err) {
+                console.warn('SDK de Firebase no disponible en este entorno (modo local activo):', err);
+                return null;
+            }
+        }
 
         function sanitizeImageSrc(rawSrc) {
             const val = String(rawSrc || '').trim();
@@ -872,6 +951,14 @@
                 return val;
             }
             return '';
+        }
+
+        function escapeJsSingleArg(val) {
+            return String(val ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\r/g, '\\r')
+                .replace(/\n/g, '\\n');
         }
 
         function parseFirebaseConfigInput(rawText) {
@@ -943,11 +1030,11 @@
         }
 
         function getFbRefs() {
-            if (!fbDb) return null;
+            if (!fbDb || !fbSdk) return null;
             return {
-                configDoc: doc(fbDb, 'bodega_griselda', 'config'),
-                productsCol: collection(fbDb, 'bodega_griselda_products'),
-                ordersCol: collection(fbDb, 'bodega_griselda_orders')
+                configDoc: fbSdk.doc(fbDb, 'bodega_griselda', 'config'),
+                productsCol: fbSdk.collection(fbDb, 'bodega_griselda_products'),
+                ordersCol: fbSdk.collection(fbDb, 'bodega_griselda_orders')
             };
         }
 
@@ -956,15 +1043,21 @@
                 updateFirebaseStatusUI(false);
                 return false;
             }
+            const sdk = await loadFirebaseSdk();
+            if (!sdk) {
+                updateFirebaseStatusUI(false);
+                if (isManual) showStoreToast('No se pudo cargar el SDK de Firebase (revisa tu conexión a Internet).', true);
+                return false;
+            }
             try {
                 cleanupFirebaseListeners();
                 const appName = `bg-app-${cfg.projectId}`;
-                const existing = getApps().find(a => a.name === appName);
-                fbApp = existing || initializeApp(cfg, appName);
-                fbDb = getFirestore(fbApp);
+                const existing = sdk.getApps().find(a => a.name === appName);
+                fbApp = existing || sdk.initializeApp(cfg, appName);
+                fbDb = sdk.getFirestore(fbApp);
 
                 const refs = getFbRefs();
-                const cfgSnap = await getDoc(refs.configDoc);
+                const cfgSnap = await sdk.getDoc(refs.configDoc);
 
                 if (cfgSnap.exists()) {
                     applyRemoteConfigSnapshot(cfgSnap.data());
@@ -972,13 +1065,13 @@
                     await pushLocalStoreToFirebase(true);
                 }
 
-                fbUnsubConfig = onSnapshot(refs.configDoc, (snap) => {
+                fbUnsubConfig = sdk.onSnapshot(refs.configDoc, (snap) => {
                     if (snap.exists()) {
                         applyRemoteConfigSnapshot(snap.data());
                     }
                 });
 
-                fbUnsubProducts = onSnapshot(refs.productsCol, (snap) => {
+                fbUnsubProducts = sdk.onSnapshot(refs.productsCol, (snap) => {
                     if (snap.empty) return;
                     const remoteProducts = snap.docs.map(d => {
                         const data = d.data();
@@ -991,30 +1084,22 @@
                             image: sanitizeImageSrc(data.image)
                         };
                     });
-                    remoteProducts.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
-                    storeState.products = remoteProducts;
-                    saveStoreState();
-                    loadCartFromStorage();
-                    renderCategoryTabs();
-                    renderStoreCatalog();
-                    updateCartSummary();
-                    if (!document.getElementById('store-admin-modal')?.classList.contains('hidden')) {
-                        renderAdminProductsList();
-                    }
-                    const openDetailModal = document.getElementById('product-detail-modal');
-                    if (openDetailModal && !openDetailModal.classList.contains('hidden')) {
-                        const openDetailId = Number(document.getElementById('detail-prod-id')?.value);
-                        if (openDetailId) openProductDetailModal(openDetailId);
-                    }
-                    const openScaleModal = document.getElementById('weight-scale-modal');
-                    if (openScaleModal && !openScaleModal.classList.contains('hidden')) {
-                        const openScaleId = Number(document.getElementById('scale-prod-id')?.value);
-                        if (openScaleId) openWeightScaleModal(openScaleId);
+                    if (remoteProducts.length > 0) {
+                        remoteProducts.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+                        storeState.products = remoteProducts;
+                        saveStoreState();
+                        loadCartFromStorage();
+                        renderCategoryTabs();
+                        renderStoreCatalog();
+                        updateCartSummary();
+                        if (!document.getElementById('store-admin-modal')?.classList.contains('hidden')) {
+                            renderAdminProductsList();
+                        }
                     }
                 });
 
-                fbUnsubOrders = onSnapshot(refs.ordersCol, (snap) => {
-                    const remoteOrders = snap.docs.map(d => d.data());
+                fbUnsubOrders = sdk.onSnapshot(refs.ordersCol, (snap) => {
+                    const remoteOrders = snap.docs.map(d => ({ code: d.id, ...d.data() }));
                     remoteOrders.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
                     storeState.ordersHistory = remoteOrders.slice(0, 60);
                     ensurePmRegistry();
@@ -1070,10 +1155,10 @@
         }
 
         async function fbSyncConfig() {
-            if (!fbConnected || !fbDb) return;
+            if (!fbConnected || !fbDb || !fbSdk) return;
             try {
                 const refs = getFbRefs();
-                await setDoc(refs.configDoc, {
+                await fbSdk.setDoc(refs.configDoc, {
                     storeConfig: storeState.storeConfig,
                     customCategories: storeState.customCategories || [],
                     adminPin: storeState.adminPin || '1234',
@@ -1087,10 +1172,10 @@
         }
 
         async function fbUpsertProduct(product) {
-            if (!fbConnected || !fbDb || !product) return;
+            if (!fbConnected || !fbDb || !fbSdk || !product) return;
             try {
                 const refs = getFbRefs();
-                await setDoc(doc(refs.productsCol, String(product.id)), {
+                await fbSdk.setDoc(fbSdk.doc(refs.productsCol, String(product.id)), {
                     ...product,
                     price: Number(product.price) || 0,
                     stock: Number(product.stock) || 0,
@@ -1103,20 +1188,20 @@
         }
 
         async function fbDeleteProduct(productId) {
-            if (!fbConnected || !fbDb) return;
+            if (!fbConnected || !fbDb || !fbSdk) return;
             try {
                 const refs = getFbRefs();
-                await deleteDoc(doc(refs.productsCol, String(productId)));
+                await fbSdk.deleteDoc(fbSdk.doc(refs.productsCol, String(productId)));
             } catch (e) {
                 console.warn('Error eliminando producto en Firebase:', e);
             }
         }
 
         async function fbDeleteOrder(orderCode) {
-            if (!fbConnected || !fbDb || !orderCode) return;
+            if (!fbConnected || !fbDb || !fbSdk || !orderCode) return;
             try {
                 const refs = getFbRefs();
-                await deleteDoc(doc(refs.ordersCol, String(orderCode)));
+                await fbSdk.deleteDoc(fbSdk.doc(refs.ordersCol, String(orderCode)));
                 await fbSyncConfig();
             } catch (e) {
                 console.warn('Error eliminando orden en Firebase:', e);
@@ -1124,12 +1209,12 @@
         }
 
         async function fbClearAllOrders() {
-            if (!fbConnected || !fbDb) return;
+            if (!fbConnected || !fbDb || !fbSdk) return;
             try {
                 const refs = getFbRefs();
-                const snap = await getDocs(refs.ordersCol);
+                const snap = await fbSdk.getDocs(refs.ordersCol);
                 if (!snap.empty) {
-                    const batch = writeBatch(fbDb);
+                    const batch = fbSdk.writeBatch(fbDb);
                     snap.docs.forEach(d => batch.delete(d.ref));
                     await batch.commit();
                 }
@@ -1140,19 +1225,19 @@
         }
 
         async function fbCreateOrderAtomic(orderRecord, itemsSnapshot) {
-            if (!fbConnected || !fbDb) return;
+            if (!fbConnected || !fbDb || !fbSdk) return;
             try {
                 const refs = getFbRefs();
-                const batch = writeBatch(fbDb);
+                const batch = fbSdk.writeBatch(fbDb);
                 const payload = { ...orderRecord, createdAt: Date.now() };
                 if (payload.receiptImage && payload.receiptImage.length > 650000) {
                     payload.receiptImage = '';
                 }
-                batch.set(doc(refs.ordersCol, String(orderRecord.code)), payload);
+                batch.set(fbSdk.doc(refs.ordersCol, String(orderRecord.code)), payload);
 
                 itemsSnapshot.forEach(item => {
-                    const pRef = doc(refs.productsCol, String(item.id));
-                    batch.update(pRef, { stock: increment(-Number(item.qty || 0)) });
+                    const pRef = fbSdk.doc(refs.productsCol, String(item.id));
+                    batch.update(pRef, { stock: fbSdk.increment(-Number(item.qty || 0)) });
                 });
 
                 batch.set(refs.configDoc, {
@@ -1167,34 +1252,36 @@
         }
 
         async function fbUpdateOrderStatus(order) {
-            if (!fbConnected || !fbDb || !order) return;
+            if (!fbConnected || !fbDb || !fbSdk || !order) return;
             try {
                 const refs = getFbRefs();
-                await setDoc(doc(refs.ordersCol, String(order.code)), {
+                const docId = String(order.code || '').trim();
+                if (!docId) return;
+                await fbSdk.setDoc(fbSdk.doc(refs.ordersCol, docId), {
+                    code: docId,
                     pmVerified: Boolean(order.pmVerified),
                     cancelled: Boolean(order.cancelled),
                     updatedAt: Date.now()
                 }, { merge: true });
             } catch (e) {
                 console.warn('Error actualizando estado de orden en Firebase:', e);
-                showStoreToast('Guardado local; revisa permisos de Firebase', true);
             }
         }
 
         async function fbCancelAndRestockOrder(order) {
-            if (!fbConnected || !fbDb || !order) return;
+            if (!fbConnected || !fbDb || !fbSdk || !order) return;
             try {
                 const refs = getFbRefs();
-                const batch = writeBatch(fbDb);
-                batch.set(doc(refs.ordersCol, String(order.code)), {
+                const batch = fbSdk.writeBatch(fbDb);
+                batch.set(fbSdk.doc(refs.ordersCol, String(order.code)), {
                     cancelled: true,
                     pmVerified: false,
                     updatedAt: Date.now()
                 }, { merge: true });
 
                 (order.items || []).forEach(item => {
-                    const pRef = doc(refs.productsCol, String(item.id));
-                    batch.update(pRef, { stock: increment(Number(item.qty || 0)) });
+                    const pRef = fbSdk.doc(refs.productsCol, String(item.id));
+                    batch.update(pRef, { stock: fbSdk.increment(Number(item.qty || 0)) });
                 });
 
                 batch.set(refs.configDoc, {
@@ -1209,13 +1296,13 @@
         }
 
         async function pushLocalStoreToFirebase(silent = false) {
-            if (!fbDb) {
+            if (!fbDb || !fbSdk) {
                 if (!silent) showStoreToast('Primero conecta tu configuración de Firebase', true);
                 return;
             }
             try {
                 const refs = getFbRefs();
-                const batch = writeBatch(fbDb);
+                const batch = fbSdk.writeBatch(fbDb);
 
                 batch.set(refs.configDoc, {
                     storeConfig: storeState.storeConfig,
@@ -1227,7 +1314,7 @@
                 }, { merge: true });
 
                 (storeState.products || []).forEach(p => {
-                    batch.set(doc(refs.productsCol, String(p.id)), {
+                    batch.set(fbSdk.doc(refs.productsCol, String(p.id)), {
                         ...p,
                         price: Number(p.price) || 0,
                         stock: Number(p.stock) || 0,
@@ -1242,7 +1329,7 @@
                         receiptImage: (o.receiptImage && o.receiptImage.length < 400000) ? o.receiptImage : '',
                         createdAt: o.createdAt || (Date.now() - idx * 1000)
                     };
-                    batch.set(doc(refs.ordersCol, String(o.code)), cleanOrder, { merge: true });
+                    batch.set(fbSdk.doc(refs.ordersCol, String(o.code)), cleanOrder, { merge: true });
                 });
 
                 await batch.commit();
@@ -1274,75 +1361,6 @@
             if (inp) inp.value = '';
             showStoreToast('Firebase desconectado (Modo local activo)');
         }
-
-        /* ==================== CLAVES DE ALMACENAMIENTO Y CONSTANTES ==================== */
-        const STORE_STORAGE_KEY = 'bodega_griselda_online_v2';
-        const CART_STORAGE_KEY = 'bodega_griselda_cart_v1';
-        const CUSTOMER_STORAGE_KEY = 'bodega_griselda_customer_v1';
-        const POS_SHARED_STORAGE_KEY = 'pos_comercial_pro_enterprise_v4';
-        const PM_SYNC_ENDPOINT_KEY = 'bodega_griselda_pm_sync_url_v1';
-
-        const BASE_CATEGORIES = [
-            { value: 'Todos', label: 'Todo' },
-            { value: 'Cesta básica', label: 'Cesta básica' },
-            { value: 'Víveres y abarrotes', label: 'Víveres' },
-            { value: 'Perecederos', label: 'Charcutería' },
-            { value: 'Bebidas y refrescos', label: 'Bebidas' },
-            { value: 'Higiene personal y del hogar', label: 'Higiene y hogar' },
-            { value: 'Chucherías y confitería', label: 'Chucherías' },
-            { value: 'Ferretería ligera y misceláneos', label: 'Misceláneos' }
-        ];
-
-        const KNOWN_FULL_CATEGORIES = [
-            'Cesta básica',
-            'Víveres y abarrotes',
-            'Perecederos',
-            'Bebidas y refrescos',
-            'Higiene personal y del hogar',
-            'Chucherías y confitería',
-            'Ferretería ligera y misceláneos'
-        ];
-
-        const defaultStoreState = {
-            storeConfig: {
-                name: 'Bodega Griselda',
-                rif: 'V-12345678-9',
-                phone: '0414-0000000',
-                address: 'Cumaná, Estado Sucre, Venezuela',
-                schedule: 'Lun - Dom: 7:30 AM - 8:30 PM',
-                pmBank: 'Banco de Venezuela (0102)',
-                pmPhone: '0414-0000000',
-                pmId: 'V-12345678'
-            },
-            customCategories: [],
-            adminPin: '1234',
-            exchangeRate: 918.77,
-            usedPmRefs: [],
-            ordersHistory: [],
-            products: [
-                { id: 1, name: 'Harina de Maíz Precocida P.A.N. 1Kg', code: '7591001', category: 'Cesta básica', unitType: 'unit', price: 1.35, stock: 30, image: '' },
-                { id: 2, name: 'Arroz Blanco Tipo I 1Kg', code: '7591002', category: 'Cesta básica', unitType: 'unit', price: 1.25, stock: 35, image: '' },
-                { id: 3, name: 'Aceite Vegetal Comestible 1 Litro', code: '7591003', category: 'Cesta básica', unitType: 'unit', price: 2.70, stock: 20, image: '' },
-                { id: 4, name: 'Pasta Alimenticia Larga / Corta 1Kg', code: '7591007', category: 'Cesta básica', unitType: 'unit', price: 1.50, stock: 25, image: '' },
-                { id: 5, name: 'Azúcar Refinada 1Kg', code: '7591008', category: 'Víveres y abarrotes', unitType: 'unit', price: 1.40, stock: 22, image: '' },
-                { id: 6, name: 'Café Molido Tradicional 500g', code: '7591009', category: 'Víveres y abarrotes', unitType: 'unit', price: 3.80, stock: 15, image: '' },
-                { id: 7, name: 'Queso Blanco Duro Llanero (Por Kg)', code: '7591004', category: 'Perecederos', unitType: 'kg', price: 6.00, stock: 12, image: '' },
-                { id: 8, name: 'Jamón de Pierna Rebanado (Por Kg)', code: '7591010', category: 'Perecederos', unitType: 'kg', price: 7.50, stock: 8, image: '' },
-                { id: 9, name: 'Refresco Cola 2 Litros', code: '7591005', category: 'Bebidas y refrescos', unitType: 'unit', price: 2.00, stock: 24, image: '' },
-                { id: 10, name: 'Jugo Pasteurizado 1 Litro', code: '7591011', category: 'Bebidas y refrescos', unitType: 'unit', price: 1.65, stock: 16, image: '' },
-                { id: 11, name: 'Jabón en Polvo Detergente 1Kg', code: '7591006', category: 'Higiene personal y del hogar', unitType: 'unit', price: 2.90, stock: 18, image: '' },
-                { id: 12, name: 'Galletas Dulces Tipo María Paquete', code: '7591012', category: 'Chucherías y confitería', unitType: 'unit', price: 1.10, stock: 28, image: '' }
-            ]
-        };
-
-        let storeState = JSON.parse(JSON.stringify(defaultStoreState));
-        let cart = [];
-        let activeCategory = 'Todos';
-        let lastGeneratedOrderText = '';
-        let detailQty = 1;
-        let currentBannerIdx = 0;
-        let pendingPmReceiptDataUrl = '';
-        let pendingPmReceiptName = '';
 
         /* ==================== SINCRONIZACIÓN REMOTA OPCIONAL & EXPORTACIÓN CSV ==================== */
         function getPmSyncUrl() {
@@ -1654,7 +1672,7 @@
             const msgEl = document.getElementById('store-toast-msg');
             if (!toast || !msgEl) return;
             msgEl.textContent = msg;
-            toast.className = `fixed top-24 left-1/2 -translate-x-1/2 z-[80] px-4 py-2.5 rounded-full shadow-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap ${isError ? 'bg-[#F23D4F] text-white' : 'bg-[#333333] text-white'}`;
+            toast.className = `fixed top-24 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-full shadow-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap ${isError ? 'bg-[#F23D4F] text-white' : 'bg-[#333333] text-white'}`;
             toast.classList.remove('hidden');
             clearTimeout(window._stToastTimer);
             window._stToastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
@@ -1772,6 +1790,10 @@
                 const raw = localStorage.getItem(STORE_STORAGE_KEY) || localStorage.getItem('bodega_griselda_online_v1');
                 if (raw) {
                     const parsed = JSON.parse(raw);
+                    const validProducts = Array.isArray(parsed.products)
+                        ? parsed.products.filter(p => p && p.name && Number.isFinite(Number(p.price)))
+                        : [];
+
                     storeState = {
                         ...defaultStoreState,
                         ...parsed,
@@ -1779,11 +1801,13 @@
                         storeConfig: { ...defaultStoreState.storeConfig, ...(parsed.storeConfig || {}) },
                         usedPmRefs: Array.isArray(parsed.usedPmRefs) ? parsed.usedPmRefs : [],
                         ordersHistory: Array.isArray(parsed.ordersHistory) ? parsed.ordersHistory : [],
-                        products: Array.isArray(parsed.products) && parsed.products.length ? parsed.products : defaultStoreState.products
+                        products: validProducts.length ? validProducts : JSON.parse(JSON.stringify(defaultStoreState.products))
                     };
                     loaded = true;
                 }
-            } catch (e) {}
+            } catch (e) {
+                storeState = JSON.parse(JSON.stringify(defaultStoreState));
+            }
 
             if (!loaded) {
                 try {
@@ -1801,30 +1825,46 @@
                     }
                 } catch (e) {}
             }
+
+            if (!Array.isArray(storeState.products) || !storeState.products.length) {
+                storeState.products = JSON.parse(JSON.stringify(defaultStoreState.products));
+                saveStoreState();
+            }
         }
 
         function syncHeaderAndPaymentUI() {
             const cfg = storeState.storeConfig || defaultStoreState.storeConfig;
             const rate = Number(storeState.exchangeRate) || 918.77;
 
-            document.getElementById('header-address-text').textContent = `Retiro en ${cfg.name || 'Bodega Griselda'} • ${cfg.address || 'Cumaná, Sucre'}`;
-            document.getElementById('banner-schedule-text').textContent = cfg.schedule || 'Lun - Dom: 7:30 AM - 8:30 PM';
-            document.getElementById('footer-store-name').textContent = cfg.name || 'Bodega Griselda';
-            document.getElementById('footer-store-address').textContent = cfg.address || 'Cumaná, Estado Sucre, Venezuela';
-            document.getElementById('header-bcv-rate').textContent = rate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const addrEl = document.getElementById('header-address-text');
+            if (addrEl) addrEl.textContent = `Retiro en ${cfg.name || 'Bodega Griselda'} • ${cfg.address || 'Cumaná, Sucre'}`;
+            const schedEl = document.getElementById('banner-schedule-text');
+            if (schedEl) schedEl.textContent = cfg.schedule || 'Lun - Dom: 7:30 AM - 8:30 PM';
+            const fNameEl = document.getElementById('footer-store-name');
+            if (fNameEl) fNameEl.textContent = cfg.name || 'Bodega Griselda';
+            const fAddrEl = document.getElementById('footer-store-address');
+            if (fAddrEl) fAddrEl.textContent = cfg.address || 'Cumaná, Estado Sucre, Venezuela';
+            const bcvEl = document.getElementById('header-bcv-rate');
+            if (bcvEl) bcvEl.textContent = rate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             document.title = `${cfg.name || 'Bodega Griselda'} • Tienda Online`;
 
             const bank = cfg.pmBank || 'Banco de Venezuela (0102)';
             const phone = cfg.pmPhone || cfg.phone || '0414-0000000';
             const id = cfg.pmId || cfg.rif || 'V-12345678';
 
-            document.getElementById('pm-display-bank').textContent = bank;
-            document.getElementById('pm-display-phone').textContent = phone;
-            document.getElementById('pm-display-id').textContent = id;
+            const pmBankEl = document.getElementById('pm-display-bank');
+            if (pmBankEl) pmBankEl.textContent = bank;
+            const pmPhoneEl = document.getElementById('pm-display-phone');
+            if (pmPhoneEl) pmPhoneEl.textContent = phone;
+            const pmIdEl = document.getElementById('pm-display-id');
+            if (pmIdEl) pmIdEl.textContent = id;
 
-            document.getElementById('info-pm-bank').textContent = bank;
-            document.getElementById('info-pm-phone').textContent = phone;
-            document.getElementById('info-pm-id').textContent = id;
+            const infoBankEl = document.getElementById('info-pm-bank');
+            if (infoBankEl) infoBankEl.textContent = bank;
+            const infoPhoneEl = document.getElementById('info-pm-phone');
+            if (infoPhoneEl) infoPhoneEl.textContent = phone;
+            const infoIdEl = document.getElementById('info-pm-id');
+            if (infoIdEl) infoIdEl.textContent = id;
 
             const dot = document.getElementById('orders-badge-dot');
             if (dot) dot.classList.toggle('hidden', !(storeState.ordersHistory && storeState.ordersHistory.length));
@@ -1900,6 +1940,8 @@
             if (clearBtn) clearBtn.classList.add('hidden');
             const sortSel = document.getElementById('catalog-sort-select');
             if (sortSel) sortSel.value = 'default';
+            const onlyAvailChk = document.getElementById('only-available-chk');
+            if (onlyAvailChk) onlyAvailChk.checked = false;
             activeCategory = 'Todos';
             renderCategoryTabs();
             renderStoreCatalog();
@@ -2266,8 +2308,10 @@
             const { totalUsd, totalBs } = getCartTotals();
             const count = cart.length;
 
-            document.getElementById('desktop-cart-count').textContent = count;
-            document.getElementById('desktop-cart-total').textContent = formatUsd(totalUsd);
+            const dCount = document.getElementById('desktop-cart-count');
+            if (dCount) dCount.textContent = count;
+            const dTotal = document.getElementById('desktop-cart-total');
+            if (dTotal) dTotal.textContent = formatUsd(totalUsd);
 
             const navBadge = document.getElementById('nav-cart-count');
             if (navBadge) {
@@ -2287,9 +2331,12 @@
                 }
             }
 
-            document.getElementById('checkout-total-bs').textContent = formatBs(totalBs);
-            document.getElementById('checkout-total-usd').textContent = formatUsd(totalUsd);
-            document.getElementById('pm-display-amount-bs').textContent = formatBs(totalBs);
+            const cBs = document.getElementById('checkout-total-bs');
+            if (cBs) cBs.textContent = formatBs(totalBs);
+            const cUsd = document.getElementById('checkout-total-usd');
+            if (cUsd) cUsd.textContent = formatUsd(totalUsd);
+            const pmAmt = document.getElementById('pm-display-amount-bs');
+            if (pmAmt) pmAmt.textContent = formatBs(totalBs);
         }
 
         /* ==================== BALANZA POR PESO / MONTO ==================== */
@@ -2757,7 +2804,7 @@
                         <div>Referencia PM: <strong>#${escapeHtml(pmRef)}</strong></div>
                         ${pmIssuerBank ? `<div>Banco Emisor: <strong>${escapeHtml(pmIssuerBank)}</strong></div>` : ''}
                         <div>Estado: <strong>Reservado — Por verificar en caja</strong></div>
-                        ${receiptImgSnapshot ? `<div class="mt-2"><button type="button" onclick="openReceiptImageModal('${escapeHtml(orderCode)}')" class="text-[#3483FA] underline font-sans font-bold cursor-pointer">Ver capture adjunto</button></div>` : ''}
+                        ${receiptImgSnapshot ? `<div class="mt-2"><button type="button" onclick="openReceiptImageModal('${escapeJsSingleArg(orderCode)}')" class="text-[#3483FA] underline font-sans font-bold cursor-pointer">Ver capture adjunto</button></div>` : ''}
                     </div>
                 `;
 
@@ -2800,9 +2847,7 @@
             ord.pmVerified = !Boolean(ord.pmVerified);
             saveStoreState();
             renderAdminOrdersList();
-            if (typeof syncHeaderAndPaymentUI === 'function') {
-                syncHeaderAndPaymentUI();
-            }
+            syncHeaderAndPaymentUI();
             if (fbConnected && fbDb) {
                 fbUpdateOrderStatus(ord).catch(() => {});
             }
@@ -2814,8 +2859,8 @@
         }
 
         function cancelAndRestockOrder(orderCode) {
-            const codeStr = String(orderCode || '');
-            const ord = (storeState.ordersHistory || []).find(o => String(o.code) === codeStr);
+            const targetCode = String(orderCode || '').trim().toUpperCase();
+            const ord = (storeState.ordersHistory || []).find(o => String(o.code || '').trim().toUpperCase() === targetCode);
             if (!ord || ord.cancelled) return;
 
             (ord.items || []).forEach(item => {
@@ -2842,11 +2887,13 @@
         }
 
         async function deleteCustomerOrder(orderCode) {
-            const codeStr = String(orderCode || '');
-            storeState.ordersHistory = (storeState.ordersHistory || []).filter(o => String(o.code) !== codeStr);
+            const targetCode = String(orderCode || '').trim().toUpperCase();
+            const matched = (storeState.ordersHistory || []).find(o => String(o.code || '').trim().toUpperCase() === targetCode);
+            const docId = matched ? String(matched.code) : String(orderCode || '');
+            storeState.ordersHistory = (storeState.ordersHistory || []).filter(o => String(o.code || '').trim().toUpperCase() !== targetCode);
             ensurePmRegistry();
             saveStoreState();
-            await fbDeleteOrder(codeStr);
+            await fbDeleteOrder(docId);
             syncHeaderAndPaymentUI();
             openOrderHistoryModal();
             if (!document.getElementById('store-admin-modal')?.classList.contains('hidden')) {
@@ -2884,6 +2931,7 @@
                             ? `<span class="bg-emerald-100 text-[#00A650] text-[10px] font-bold px-2 py-0.5 rounded-full">Verificado</span>`
                             : `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Por verificar</span>`);
                     const safeCapture = sanitizeImageSrc(o.receiptImage);
+                    const safeCodeArg = escapeJsSingleArg(o.code);
                     return `
                         <div class="bg-[#F5F5F5] border border-gray-200 rounded-xl p-3 space-y-1.5">
                             <div class="flex justify-between items-center gap-2">
@@ -2893,7 +2941,7 @@
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <span class="text-[10px] text-gray-500">${escapeHtml(o.date)}</span>
-                                    <button type="button" onclick="deleteCustomerOrder(${JSON.stringify(o.code)})" title="Eliminar notificación" class="w-6 h-6 rounded-full bg-white hover:bg-rose-50 text-gray-400 hover:text-rose-600 border border-gray-200 flex items-center justify-center cursor-pointer transition">
+                                    <button type="button" onclick="deleteCustomerOrder('${safeCodeArg}')" title="Eliminar notificación" class="w-6 h-6 rounded-full bg-white hover:bg-rose-50 text-gray-400 hover:text-rose-600 border border-gray-200 flex items-center justify-center cursor-pointer transition">
                                         <i class="fa-solid fa-trash-can text-[10px]"></i>
                                     </button>
                                 </div>
@@ -2903,7 +2951,7 @@
                             <div class="flex justify-between items-center pt-1 border-t border-gray-200 flex-wrap gap-2">
                                 <span class="font-mono-ticket font-bold text-[#00A650]">${formatBs(o.totalBs)} (${formatUsd(o.totalUsd)})</span>
                                 <div class="flex items-center gap-3">
-                                    ${safeCapture ? `<button type="button" onclick="openReceiptImageModal('${escapeHtml(o.code)}')" class="text-purple-600 font-semibold hover:underline cursor-pointer">Capture</button>` : ''}
+                                    ${safeCapture ? `<button type="button" onclick="openReceiptImageModal('${safeCodeArg}')" class="text-purple-600 font-semibold hover:underline cursor-pointer">Capture</button>` : ''}
                                     ${(() => {
                                         const links = buildOrderWhatsAppLinks(o, storeState.storeConfig);
                                         return `
@@ -2933,7 +2981,7 @@
         function openAdminPinPrompt() {
             const hint = document.getElementById('admin-pin-hint');
             if (hint) {
-                hint.textContent = 'Acceso restringido • Ingresa tu PIN de 4 dígitos';
+                hint.textContent = 'Acceso restringido • Ingresa tu PIN de 4 dígitos (Inicial: 1234)';
             }
             document.getElementById('admin-pin-input').value = '';
             document.getElementById('admin-pin-modal').classList.remove('hidden');
@@ -3347,6 +3395,7 @@
                 const isCancelled = Boolean(o.cancelled);
                 const isVer = Boolean(o.pmVerified);
                 const safeCapture = sanitizeImageSrc(o.receiptImage);
+                const safeCodeArg = escapeJsSingleArg(o.code);
                 const badgeHtml = isCancelled
                     ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Anulado</span>`
                     : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isVer ? 'bg-emerald-100 text-[#00A650]' : 'bg-amber-100 text-amber-800'}">${isVer ? 'Verificado' : 'Por verificar'}</span>`;
@@ -3367,12 +3416,12 @@
                             <span class="text-[#00A650]">${formatBs(o.totalBs)} / ${formatUsd(o.totalUsd)}</span>
                             <div class="flex items-center gap-2 font-sans flex-wrap">
                                 <span class="text-[11px] font-mono-ticket">PM #${escapeHtml(o.pmRef || '-')}${o.pmIssuerBank ? ` (${escapeHtml(o.pmIssuerBank)})` : ''}</span>
-                                ${safeCapture ? `<button type="button" onclick="openReceiptImageModal('${escapeHtml(o.code)}')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-purple-100 text-purple-800 hover:bg-purple-200 cursor-pointer">Capture</button>` : ''}
+                                ${safeCapture ? `<button type="button" onclick="openReceiptImageModal('${safeCodeArg}')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-purple-100 text-purple-800 hover:bg-purple-200 cursor-pointer">Capture</button>` : ''}
                                 ${!isCancelled ? `
-                                    <button type="button" onclick="toggleOrderPmVerified(${JSON.stringify(o.code)})" class="text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition ${isVer ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-[#00A650] text-white hover:bg-[#008f44]'}">
+                                    <button type="button" onclick="toggleOrderPmVerified('${safeCodeArg}')" class="text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition ${isVer ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-[#00A650] text-white hover:bg-[#008f44]'}">
                                         ${isVer ? 'Marcar pendiente' : 'Verificar PM'}
                                     </button>
-                                    <button type="button" onclick="cancelAndRestockOrder(${JSON.stringify(o.code)})" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer transition">
+                                    <button type="button" onclick="cancelAndRestockOrder('${safeCodeArg}')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer transition">
                                         Anular
                                     </button>
                                 ` : ''}
@@ -3467,81 +3516,6 @@
             reader.readAsText(file);
         }
 
-        /* ==================== EXPONER FUNCIONES A WINDOW PARA ONCLICK ==================== */
-        Object.assign(window, {
-            setStoreCategory,
-            setStoreCategoryByIndex,
-            openCategoriesModal,
-            closeCategoriesModal,
-            selectCategoryFromModalByIndex,
-            scrollToCatalogSection,
-            goToBannerSlide,
-            copyTextField,
-            fetchBcvRate,
-            handleSearchInput,
-            clearCatalogSearch,
-            resetSearchAndCategory,
-            renderStoreCatalog,
-            openProductDetailModal,
-            closeProductDetailModal,
-            adjustDetailQty,
-            addFromDetailToCart,
-            buyNowFromDetail,
-            addToStoreCart,
-            changeStoreCartQty,
-            clearStoreCart,
-            openWeightScaleModal,
-            closeWeightScaleModal,
-            setQuickWeight,
-            syncScaleFromQty,
-            syncScaleFromBs,
-            syncScaleFromUsd,
-            confirmWeightScaleToCart,
-            handlePmReceiptUpload,
-            clearPmReceiptUpload,
-            openReceiptImageModal,
-            handlePmReferenceInput,
-            openCartDrawer,
-            closeCartDrawer,
-            copyFullPagoMovilData,
-            submitOrderToWhatsApp,
-            closeOrderReceiptModal,
-            copyOrderTextToClipboard,
-            toggleOrderPmVerified,
-            cancelAndRestockOrder,
-            deleteCustomerOrder,
-            clearCustomerOrdersHistory,
-            openOrderHistoryModal,
-            closeOrderHistoryModal,
-            openPagoMovilInfoModal,
-            closePagoMovilInfoModal,
-            openAdminPinPrompt,
-            closeAdminPinPrompt,
-            verifyAdminPin,
-            syncAdminAddStockStep,
-            syncAdminAddPriceFromUsd,
-            syncAdminAddPriceFromBs,
-            openStoreAdminModal,
-            closeStoreAdminModal,
-            saveAdminStoreSettings,
-            adminAddCustomCategory,
-            handleAdminImageUpload,
-            renderAdminProductsList,
-            adminUpdateProductField,
-            adminAddQuickProduct,
-            adminUpdateProductPrice,
-            adminUpdateProductPriceFromBs,
-            adminUpdateProductStock,
-            adminDeleteProduct,
-            clearOrdersHistory,
-            exportPmReferencesCsv,
-            exportStoreJsonBackup,
-            importPosJsonToStore,
-            saveAndConnectFirebaseFromAdmin,
-            pushLocalStoreToFirebase,
-            disconnectFirebaseFromAdmin
-        });
-
         /* ==================== CERRAR MODALES CON ESCAPE ==================== */
         window.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
@@ -3566,8 +3540,8 @@
             }
         });
 
-        /* ==================== INICIALIZACIÓN ==================== */
-        window.addEventListener('DOMContentLoaded', async () => {
+        /* ==================== INICIALIZACIÓN SÍNCRONA INMEDIATA ==================== */
+        function initStoreApp() {
             loadStoreState();
             ensurePmRegistry();
             loadCartFromStorage();
@@ -3580,13 +3554,19 @@
 
             const savedFbCfg = getStoredFirebaseConfig();
             if (savedFbCfg) {
-                await connectToFirebase(savedFbCfg, false);
+                connectToFirebase(savedFbCfg, false);
             } else {
                 updateFirebaseStatusUI(false);
             }
 
             fetchBcvRate(false);
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initStoreApp);
+        } else {
+            initStoreApp();
+        }
     </script>
 </body>
 </html>
