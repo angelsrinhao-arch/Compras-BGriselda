@@ -630,16 +630,13 @@
             </div>
             <div>
                 <h3 class="font-bold text-base">Administración de Tienda</h3>
-                <p id="admin-pin-hint" class="text-xs text-gray-500 mt-1">Ingresa tu PIN de seguridad de 4 dígitos</p>
+                <p id="admin-pin-hint" class="text-xs text-gray-500 mt-1">Acceso restringido • Ingresa tu PIN de 4 dígitos</p>
             </div>
-            <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full bg-[#F5F5F5] border border-gray-300 focus:border-[#3483FA] rounded-lg px-4 py-3 text-center text-xl font-mono-ticket font-bold text-[#333333] tracking-[0.5em] focus:outline-none">
+            <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full bg-[#F5F5F5] border border-gray-300 focus:border-[#3483FA] rounded-lg px-4 py-3 text-center text-xl font-mono-ticket font-bold text-[#333333] tracking-[0.5em] focus:outline-none">
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="closeAdminPinPrompt()" class="bg-gray-100 text-gray-700 font-semibold text-xs py-2.5 rounded-lg cursor-pointer">Cancelar</button>
                 <button type="button" onclick="verifyAdminPin()" class="bg-[#3483FA] text-white font-semibold text-xs py-2.5 rounded-lg cursor-pointer">Entrar</button>
             </div>
-            <button type="button" onclick="resetAdminPinToDefault()" class="text-[11px] text-gray-400 hover:text-[#3483FA] underline cursor-pointer">
-                ¿Olvidaste el PIN? Restablecer a 1234
-            </button>
         </div>
     </div>
 
@@ -656,9 +653,9 @@
                 </button>
             </div>
 
-            <!-- Aviso si el PIN sigue por defecto -->
+            <!-- Aviso de seguridad de PIN -->
             <div id="admin-default-pin-warning" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-3.5 py-2.5 text-[11px] flex items-center justify-between gap-2">
-                <span><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> Estás usando el <strong>PIN por defecto (1234)</strong>. Cámbialo en la configuración para mayor seguridad.</span>
+                <span><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> Por seguridad, cambia tu PIN inicial en la configuración.</span>
             </div>
 
             <!-- CONFIGURACIÓN FIREBASE EN VIVO -->
@@ -732,8 +729,8 @@
                             <input id="adm-bcv-rate" type="number" step="0.01" min="1" oninput="syncAdminAddPriceFromUsd()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 font-mono-ticket font-bold">
                         </div>
                         <div>
-                            <label class="block text-[11px] text-gray-500 mb-0.5">PIN Admin (4 díg.)</label>
-                            <input id="adm-new-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 font-mono-ticket font-bold">
+                            <label class="block text-[11px] text-gray-500 mb-0.5">Nuevo PIN (4 díg.)</label>
+                            <input id="adm-new-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 font-mono-ticket font-bold">
                         </div>
                     </div>
                     <div>
@@ -782,7 +779,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
                     <input id="adm-prod-name" type="text" placeholder="Nombre del producto" class="col-span-2 bg-white border border-gray-300 rounded-lg px-3 py-2 font-medium">
                     <select id="adm-prod-cat" class="bg-white border border-gray-300 rounded-lg px-2 py-2 font-medium"></select>
-                    <select id="adm-prod-unit" class="bg-white border border-gray-300 rounded-lg px-2 py-2 font-medium">
+                    <select id="adm-prod-unit" onchange="syncAdminAddStockStep()" class="bg-white border border-gray-300 rounded-lg px-2 py-2 font-medium">
                         <option value="unit">Unidad</option>
                         <option value="kg">Por Kg</option>
                     </select>
@@ -790,7 +787,7 @@
                     <input id="adm-prod-price-bs" type="number" step="0.01" oninput="syncAdminAddPriceFromBs()" placeholder="Precio Bs." class="bg-white border border-gray-300 rounded-lg px-2.5 py-2 font-mono-ticket font-bold text-[#333333]">
                 </div>
                 <div class="flex flex-wrap sm:flex-nowrap gap-2">
-                    <input id="adm-prod-stock" type="number" step="0.05" value="20" placeholder="Stock" class="w-24 bg-white border border-gray-300 rounded-lg px-3 py-2 font-medium">
+                    <input id="adm-prod-stock" type="number" step="1" min="0" value="20" placeholder="Stock" class="w-24 bg-white border border-gray-300 rounded-lg px-3 py-2 font-medium">
                     <input id="adm-prod-img" type="text" placeholder="URL Imagen o sube foto ->" class="flex-1 min-w-[140px] bg-white border border-gray-300 rounded-lg px-3 py-2">
                     <label class="bg-gray-100 hover:bg-gray-200 border border-gray-300 text-[#333333] font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer shrink-0">
                         <i class="fa-solid fa-camera text-[#3483FA]"></i> Foto
@@ -848,8 +845,6 @@
         } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
         /* ==================== CONFIGURACIÓN FIREBASE ==================== */
-        // Puedes pegar aquí directamente tu firebaseConfig de Firebase Console,
-        // o pegarlo desde el botón "Admin Tienda" -> "Conexión Firebase (Cloud Firestore)".
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "",
             authDomain: "",
@@ -867,6 +862,18 @@
         let fbUnsubOrders = null;
         let fbUnsubConfig = null;
 
+        function sanitizeImageSrc(rawSrc) {
+            const val = String(rawSrc || '').trim();
+            if (!val) return '';
+            if (val.startsWith('data:image/')) {
+                return /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(val) ? val : '';
+            }
+            if (/^https?:\/\//i.test(val) || val.startsWith('/')) {
+                return val;
+            }
+            return '';
+        }
+
         function parseFirebaseConfigInput(rawText) {
             const text = String(rawText || '').trim();
             if (!text) return null;
@@ -879,10 +886,11 @@
             if (!objMatch) return null;
             try {
                 const normalized = objMatch[0]
-                    .replace(/\/\/.*$/gm, '')
+                    .replace(/\/\*[\s\S]*?\*\//g, '')
+                    .replace(/(^|\s)\/\/.*$/gm, '$1')
                     .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
                     .replace(/'/g, '"')
-                    .replace(/,\s*}/g, '}');
+                    .replace(/,\s*([}\]])/g, '$1');
                 const parsed = JSON.parse(normalized);
                 if (parsed && parsed.apiKey && parsed.projectId) return parsed;
             } catch (e) {}
@@ -964,14 +972,12 @@
                     await pushLocalStoreToFirebase(true);
                 }
 
-                // Escuchar configuración general en tiempo real
                 fbUnsubConfig = onSnapshot(refs.configDoc, (snap) => {
                     if (snap.exists()) {
                         applyRemoteConfigSnapshot(snap.data());
                     }
                 });
 
-                // Escuchar productos en tiempo real
                 fbUnsubProducts = onSnapshot(refs.productsCol, (snap) => {
                     if (snap.empty) return;
                     const remoteProducts = snap.docs.map(d => {
@@ -981,7 +987,8 @@
                             ...data,
                             id: Number.isFinite(numId) ? numId : d.id,
                             price: Number(data.price) || 0,
-                            stock: Number(data.stock) || 0
+                            stock: Number(data.stock) || 0,
+                            image: sanitizeImageSrc(data.image)
                         };
                     });
                     remoteProducts.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
@@ -994,9 +1001,18 @@
                     if (!document.getElementById('store-admin-modal')?.classList.contains('hidden')) {
                         renderAdminProductsList();
                     }
+                    const openDetailModal = document.getElementById('product-detail-modal');
+                    if (openDetailModal && !openDetailModal.classList.contains('hidden')) {
+                        const openDetailId = Number(document.getElementById('detail-prod-id')?.value);
+                        if (openDetailId) openProductDetailModal(openDetailId);
+                    }
+                    const openScaleModal = document.getElementById('weight-scale-modal');
+                    if (openScaleModal && !openScaleModal.classList.contains('hidden')) {
+                        const openScaleId = Number(document.getElementById('scale-prod-id')?.value);
+                        if (openScaleId) openWeightScaleModal(openScaleId);
+                    }
                 });
 
-                // Escuchar pedidos en tiempo real (evita referencias PM repetidas entre clientes)
                 fbUnsubOrders = onSnapshot(refs.ordersCol, (snap) => {
                     const remoteOrders = snap.docs.map(d => d.data());
                     remoteOrders.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
@@ -1036,11 +1052,16 @@
             }
             if (Number(remoteData.exchangeRate) > 0) {
                 storeState.exchangeRate = Number(remoteData.exchangeRate);
+                const admRateEl = document.getElementById('adm-bcv-rate');
+                if (admRateEl && document.activeElement !== admRateEl) {
+                    admRateEl.value = storeState.exchangeRate.toFixed(2);
+                }
             }
             if (Array.isArray(remoteData.usedPmRefs)) {
                 const merged = new Set([...(storeState.usedPmRefs || []), ...remoteData.usedPmRefs]);
                 storeState.usedPmRefs = Array.from(merged);
             }
+            ensurePmRegistry();
             saveStoreState();
             syncHeaderAndPaymentUI();
             renderCategoryTabs();
@@ -1073,6 +1094,7 @@
                     ...product,
                     price: Number(product.price) || 0,
                     stock: Number(product.stock) || 0,
+                    image: sanitizeImageSrc(product.image),
                     updatedAt: Date.now()
                 }, { merge: true });
             } catch (e) {
@@ -1090,13 +1112,39 @@
             }
         }
 
+        async function fbDeleteOrder(orderCode) {
+            if (!fbConnected || !fbDb || !orderCode) return;
+            try {
+                const refs = getFbRefs();
+                await deleteDoc(doc(refs.ordersCol, String(orderCode)));
+                await fbSyncConfig();
+            } catch (e) {
+                console.warn('Error eliminando orden en Firebase:', e);
+            }
+        }
+
+        async function fbClearAllOrders() {
+            if (!fbConnected || !fbDb) return;
+            try {
+                const refs = getFbRefs();
+                const snap = await getDocs(refs.ordersCol);
+                if (!snap.empty) {
+                    const batch = writeBatch(fbDb);
+                    snap.docs.forEach(d => batch.delete(d.ref));
+                    await batch.commit();
+                }
+                await fbSyncConfig();
+            } catch (e) {
+                console.warn('Error limpiando órdenes en Firebase:', e);
+            }
+        }
+
         async function fbCreateOrderAtomic(orderRecord, itemsSnapshot) {
             if (!fbConnected || !fbDb) return;
             try {
                 const refs = getFbRefs();
                 const batch = writeBatch(fbDb);
                 const payload = { ...orderRecord, createdAt: Date.now() };
-                // Si la imagen excede ~650KB, evitar superar el límite de 1MB de Firestore
                 if (payload.receiptImage && payload.receiptImage.length > 650000) {
                     payload.receiptImage = '';
                 }
@@ -1183,6 +1231,7 @@
                         ...p,
                         price: Number(p.price) || 0,
                         stock: Number(p.stock) || 0,
+                        image: sanitizeImageSrc(p.image),
                         updatedAt: Date.now()
                     }, { merge: true });
                 });
@@ -1352,7 +1401,7 @@
                     statusText
                 ]);
             });
-            const csvContent = rows
+            const csvContent = '\uFEFF' + rows
                 .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
                 .join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1650,7 +1699,7 @@
             } catch (e) {
                 try {
                     (storeState.ordersHistory || []).forEach((o, idx) => {
-                        if (idx > 8) o.receiptImage = '';
+                        if (idx > 4) o.receiptImage = '';
                     });
                     localStorage.setItem(STORE_STORAGE_KEY, JSON.stringify(storeState));
                 } catch (e2) {
@@ -1953,10 +2002,11 @@
                 const isOut = stock <= 0;
                 const canWeigh = isWeightProduct(p);
                 const meta = getCategoryVisualMeta(p.category);
-                const hasImg = p.image && p.image.trim() !== '';
+                const safeImg = sanitizeImageSrc(p.image);
+                const hasImg = Boolean(safeImg);
 
                 const mediaHtml = hasImg
-                    ? `<img src="${escapeHtml(p.image.trim())}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-contain p-2">
+                    ? `<img src="${escapeHtml(safeImg)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-contain p-2">
                        <div style="display:none;" class="w-full h-full bg-white flex items-center justify-center">
                            <i class="fa-solid ${meta.icon} text-4xl ${meta.color}"></i>
                        </div>`
@@ -2059,7 +2109,8 @@
             const isOut = stock <= 0 || remaining <= 0;
             const canWeigh = isWeightProduct(p);
             const meta = getCategoryVisualMeta(p.category);
-            const hasImg = p.image && p.image.trim() !== '';
+            const safeImg = sanitizeImageSrc(p.image);
+            const hasImg = Boolean(safeImg);
 
             detailQty = 1;
             document.getElementById('detail-prod-id').value = p.id;
@@ -2087,7 +2138,7 @@
                 : `<span class="inline-block bg-[#FF7733] text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-[3px]">DISPONIBLE PARA RETIRO</span>`;
 
             document.getElementById('detail-prod-media').innerHTML = hasImg
-                ? `<img src="${escapeHtml(p.image.trim())}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="max-h-full max-w-full object-contain">
+                ? `<img src="${escapeHtml(safeImg)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="max-h-full max-w-full object-contain">
                    <div style="display:none;" class="w-full h-full flex items-center justify-center"><i class="fa-solid ${meta.icon} text-6xl ${meta.color}"></i></div>`
                 : `<i class="fa-solid ${meta.icon} text-6xl ${meta.color}"></i>`;
 
@@ -2318,7 +2369,7 @@
                     canvas.height = h;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, w, h);
-                    pendingPmReceiptDataUrl = canvas.toDataURL('image/jpeg', 0.68);
+                    pendingPmReceiptDataUrl = sanitizeImageSrc(canvas.toDataURL('image/jpeg', 0.68));
                     pendingPmReceiptName = file.name || 'capture.jpg';
                     syncPmReceiptPreviewUI();
                     showStoreToast('Capture adjuntado');
@@ -2341,8 +2392,9 @@
             const clrBtn = document.getElementById('pm-receipt-clear-btn');
             if (!imgEl || !nameEl || !clrBtn) return;
 
-            if (pendingPmReceiptDataUrl) {
-                imgEl.src = pendingPmReceiptDataUrl;
+            const safeUrl = sanitizeImageSrc(pendingPmReceiptDataUrl);
+            if (safeUrl) {
+                imgEl.src = safeUrl;
                 imgEl.classList.remove('hidden');
                 nameEl.textContent = pendingPmReceiptName || 'Capture listo';
                 clrBtn.classList.remove('hidden');
@@ -2354,10 +2406,17 @@
             }
         }
 
-        function openReceiptImageModal(src) {
-            if (!src) return;
+        function openReceiptImageModal(srcOrOrderCode) {
+            if (!srcOrOrderCode) return;
+            let src = srcOrOrderCode;
+            if (!String(srcOrOrderCode).startsWith('data:') && !String(srcOrOrderCode).startsWith('http')) {
+                const ord = (storeState.ordersHistory || []).find(o => String(o.code) === String(srcOrOrderCode));
+                src = ord?.receiptImage || '';
+            }
+            const safeSrc = sanitizeImageSrc(src);
+            if (!safeSrc) return showStoreToast('Imagen del comprobante no disponible', true);
             const img = document.getElementById('receipt-image-modal-img');
-            if (img) img.src = src;
+            if (img) img.src = safeSrc;
             document.getElementById('receipt-image-modal').classList.remove('hidden');
         }
 
@@ -2372,16 +2431,13 @@
         }
 
         function ensurePmRegistry() {
-            if (!Array.isArray(storeState.usedPmRefs)) {
-                storeState.usedPmRefs = [];
-            }
+            const activeKeys = new Set();
             (storeState.ordersHistory || []).forEach(o => {
                 if (o.cancelled) return;
                 const key = normalizePmKey(o.pmIssuerBank, o.pmRef);
-                if (key && !storeState.usedPmRefs.includes(key)) {
-                    storeState.usedPmRefs.push(key);
-                }
+                if (key) activeKeys.add(key);
             });
+            storeState.usedPmRefs = Array.from(activeKeys);
         }
 
         function normalizePmKey(bank, ref) {
@@ -2476,6 +2532,22 @@
             statusEl.textContent = `Referencia #${digitsOnly} única y lista. Concuerda con el monto exacto en Bs.`;
         }
 
+        function buildOrderWhatsAppLinks(order, cfg) {
+            const safeCfg = cfg || storeState.storeConfig || defaultStoreState.storeConfig;
+            const msg = buildInvoiceMessage(order, safeCfg);
+            const cleanStoreWa = normalizePhoneToWa(safeCfg.phone || safeCfg.pmPhone || '');
+            const waUrl = cleanStoreWa.length >= 11
+                ? `https://wa.me/${cleanStoreWa}?text=${encodeURIComponent(msg)}`
+                : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+            const cleanClientWa = normalizePhoneToWa(order.customerPhone || '');
+            const clientWaUrl = cleanClientWa.length >= 11
+                ? `https://wa.me/${cleanClientWa}?text=${encodeURIComponent(msg)}`
+                : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+            return { msg, waUrl, clientWaUrl };
+        }
+
         function buildInvoiceMessage(order, cfg) {
             const rate = Number(order.rate) || Number(storeState.exchangeRate) || 1;
             const lines = (order.items || []).map(i =>
@@ -2554,7 +2626,10 @@
             copyRawText(text, 'Datos completos de Pago Móvil copiados');
         }
 
+        let isSubmittingOrder = false;
+
         async function submitOrderToWhatsApp() {
+            if (isSubmittingOrder) return;
             if (!cart.length) return showStoreToast('Tu carrito está vacío', true);
 
             const custName = (document.getElementById('customer-name-input').value || '').trim();
@@ -2578,119 +2653,131 @@
                 return showStoreToast(`La referencia #${pmRef} ya fue registrada (${dupOrder.code})`, true);
             }
 
-            saveCustomerInfoToStorage();
-            ensurePmRegistry();
-
-            const { totalUsd, totalBs, rate } = getCartTotals();
-            const cfg = storeState.storeConfig || defaultStoreState.storeConfig;
-            const orderCode = 'FAC-' + Math.floor(1000 + Math.random() * 9000);
-            const nowStr = new Date().toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' });
-
-            const itemsSnapshot = cart.map(i => ({ ...i }));
-            const receiptImgSnapshot = pendingPmReceiptDataUrl || '';
-
-            const orderRecord = {
-                code: orderCode,
-                date: nowStr,
-                customerName: custName,
-                customerId: custId,
-                customerPhone: custPhone,
-                note: custNote,
-                items: itemsSnapshot,
-                totalUsd,
-                totalBs,
-                rate,
-                paymentMethod: 'Pago Móvil',
-                pmRef,
-                pmIssuerBank,
-                receiptImage: receiptImgSnapshot,
-                pmVerified: false,
-                cancelled: false,
-                createdAt: Date.now()
-            };
-
-            const invoiceMsg = buildInvoiceMessage(orderRecord, cfg);
-
-            const cleanStoreWa = normalizePhoneToWa(cfg.phone || cfg.pmPhone || '');
-            const waUrl = cleanStoreWa.length >= 11
-                ? `https://wa.me/${cleanStoreWa}?text=${encodeURIComponent(invoiceMsg)}`
-                : `https://wa.me/?text=${encodeURIComponent(invoiceMsg)}`;
-
-            const cleanClientWa = normalizePhoneToWa(custPhone);
-            const clientWaUrl = cleanClientWa.length >= 11
-                ? `https://wa.me/${cleanClientWa}?text=${encodeURIComponent(invoiceMsg)}`
-                : `https://wa.me/?text=${encodeURIComponent(invoiceMsg)}`;
-
-            orderRecord.waUrl = waUrl;
-            orderRecord.clientWaUrl = clientWaUrl;
-
-            itemsSnapshot.forEach(item => {
-                const prod = (storeState.products || []).find(p => p.id === item.id);
-                if (prod) {
-                    prod.stock = Math.max(0, Number(((Number(prod.stock) || 0) - item.qty).toFixed(3)));
+            for (const item of cart) {
+                const liveProd = (storeState.products || []).find(p => p.id === item.id);
+                const liveStock = liveProd ? (Number(liveProd.stock) || 0) : 0;
+                if (!liveProd || liveStock + 1e-6 < Number(item.qty)) {
+                    return showStoreToast(`Stock insuficiente para "${item.name}" (disponible: ${liveStock})`, true);
                 }
-            });
-
-            const pmKey = normalizePmKey(pmIssuerBank, pmRef);
-            if (pmKey && !storeState.usedPmRefs.includes(pmKey)) {
-                storeState.usedPmRefs.push(pmKey);
             }
 
-            storeState.ordersHistory = storeState.ordersHistory || [];
-            storeState.ordersHistory.unshift(orderRecord);
-            if (storeState.ordersHistory.length > 40) storeState.ordersHistory.length = 40;
-            saveStoreState();
-
-            // Guardar en Firebase (atómico con descuento de stock) y webhook opcional
-            await fbCreateOrderAtomic(orderRecord, itemsSnapshot);
-            syncOrderToRemoteSheet(orderRecord);
-            syncHeaderAndPaymentUI();
-
-            lastGeneratedOrderText = invoiceMsg;
-            const waAnchor = document.getElementById('receipt-whatsapp-link');
-            if (waAnchor) waAnchor.href = waUrl;
-            const clientWaAnchor = document.getElementById('receipt-client-whatsapp-link');
-            if (clientWaAnchor) clientWaAnchor.href = clientWaUrl;
-
-            document.getElementById('order-receipt-content').innerHTML = `
-                <div class="text-center border-b border-dashed border-gray-400 pb-2 mb-2">
-                    <strong class="text-xs uppercase">${escapeHtml(cfg.name || 'Bodega Griselda')}</strong><br>
-                    <span>FACTURA / PEDIDO ${escapeHtml(orderCode)}</span><br>
-                    <span>${escapeHtml(nowStr)}</span>
-                </div>
-                <div class="space-y-1 border-b border-dashed border-gray-400 pb-2 mb-2">
-                    <div>Cliente: <strong>${escapeHtml(custName)}</strong></div>
-                    <div>Cédula/RIF: <strong>${escapeHtml(custId)}</strong></div>
-                    <div>WhatsApp: <strong>${escapeHtml(custPhone)}</strong></div>
-                    <div>Modalidad: <strong>Retiro en Bodega (Sin delivery)</strong></div>
-                    ${custNote ? `<div>Nota: ${escapeHtml(custNote)}</div>` : ''}
-                </div>
-                <div class="space-y-1 border-b border-dashed border-gray-400 pb-2 mb-2">
-                    ${itemsSnapshot.map(i => `<div class="flex justify-between gap-2"><span>${i.qty}${i.isWeight ? 'Kg' : 'x'} ${escapeHtml(i.name)}</span><span>${formatBs(i.price * i.qty * rate)}</span></div>`).join('')}
-                </div>
-                <div class="text-right space-y-0.5 border-b border-dashed border-gray-400 pb-2 mb-2">
-                    <div>Total Bs: <strong>${formatBs(totalBs)}</strong></div>
-                    <div class="text-[10px]">Ref. USD: <strong>${formatUsd(totalUsd)}</strong> (BCV ${rate.toFixed(2)})</div>
-                </div>
-                <div>
-                    <div>Pago: <strong>Pago Móvil</strong></div>
-                    <div>Referencia PM: <strong>#${escapeHtml(pmRef)}</strong></div>
-                    ${pmIssuerBank ? `<div>Banco Emisor: <strong>${escapeHtml(pmIssuerBank)}</strong></div>` : ''}
-                    <div>Estado: <strong>Reservado — Por verificar en caja</strong></div>
-                    ${receiptImgSnapshot ? `<div class="mt-2"><button type="button" onclick="openReceiptImageModal(${JSON.stringify(receiptImgSnapshot)})" class="text-[#3483FA] underline font-sans font-bold cursor-pointer">Ver capture adjunto</button></div>` : ''}
-                </div>
-            `;
-
-            document.getElementById('pm-reference-input').value = '';
-            document.getElementById('pm-issuer-bank-input').value = '';
-            clearPmReceiptUpload();
-            handlePmReferenceInput();
-            clearStoreCart(true);
-            document.getElementById('order-receipt-modal').classList.remove('hidden');
+            const submitBtn = document.getElementById('submit-order-btn');
+            isSubmittingOrder = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+            }
 
             try {
-                window.open(waUrl, '_blank', 'noopener,noreferrer');
-            } catch (e) {}
+                saveCustomerInfoToStorage();
+                ensurePmRegistry();
+
+                const { totalUsd, totalBs, rate } = getCartTotals();
+                const cfg = storeState.storeConfig || defaultStoreState.storeConfig;
+                const orderCode = 'FAC-' + Date.now().toString(36).toUpperCase().slice(-4) + '-' + Math.floor(100 + Math.random() * 900);
+                const nowStr = new Date().toLocaleString('es-VE', { dateStyle: 'short', timeStyle: 'short' });
+
+                const itemsSnapshot = cart.map(i => ({ ...i }));
+                const receiptImgSnapshot = sanitizeImageSrc(pendingPmReceiptDataUrl);
+
+                const orderRecord = {
+                    code: orderCode,
+                    date: nowStr,
+                    customerName: custName,
+                    customerId: custId,
+                    customerPhone: custPhone,
+                    note: custNote,
+                    items: itemsSnapshot,
+                    totalUsd,
+                    totalBs,
+                    rate,
+                    paymentMethod: 'Pago Móvil',
+                    pmRef,
+                    pmIssuerBank,
+                    receiptImage: receiptImgSnapshot,
+                    pmVerified: false,
+                    cancelled: false,
+                    createdAt: Date.now()
+                };
+
+                const { msg: invoiceMsg, waUrl, clientWaUrl } = buildOrderWhatsAppLinks(orderRecord, cfg);
+
+                orderRecord.waUrl = waUrl;
+                orderRecord.clientWaUrl = clientWaUrl;
+
+                itemsSnapshot.forEach(item => {
+                    const prod = (storeState.products || []).find(p => p.id === item.id);
+                    if (prod) {
+                        prod.stock = Math.max(0, Number(((Number(prod.stock) || 0) - item.qty).toFixed(3)));
+                    }
+                });
+
+                const pmKey = normalizePmKey(pmIssuerBank, pmRef);
+                if (pmKey && !storeState.usedPmRefs.includes(pmKey)) {
+                    storeState.usedPmRefs.push(pmKey);
+                }
+
+                storeState.ordersHistory = storeState.ordersHistory || [];
+                storeState.ordersHistory.unshift(orderRecord);
+                if (storeState.ordersHistory.length > 40) storeState.ordersHistory.length = 40;
+                saveStoreState();
+
+                await fbCreateOrderAtomic(orderRecord, itemsSnapshot);
+                syncOrderToRemoteSheet(orderRecord);
+                syncHeaderAndPaymentUI();
+
+                lastGeneratedOrderText = invoiceMsg;
+                const waAnchor = document.getElementById('receipt-whatsapp-link');
+                if (waAnchor) waAnchor.href = waUrl;
+                const clientWaAnchor = document.getElementById('receipt-client-whatsapp-link');
+                if (clientWaAnchor) clientWaAnchor.href = clientWaUrl;
+
+                document.getElementById('order-receipt-content').innerHTML = `
+                    <div class="text-center border-b border-dashed border-gray-400 pb-2 mb-2">
+                        <strong class="text-xs uppercase">${escapeHtml(cfg.name || 'Bodega Griselda')}</strong><br>
+                        <span>FACTURA / PEDIDO ${escapeHtml(orderCode)}</span><br>
+                        <span>${escapeHtml(nowStr)}</span>
+                    </div>
+                    <div class="space-y-1 border-b border-dashed border-gray-400 pb-2 mb-2">
+                        <div>Cliente: <strong>${escapeHtml(custName)}</strong></div>
+                        <div>Cédula/RIF: <strong>${escapeHtml(custId)}</strong></div>
+                        <div>WhatsApp: <strong>${escapeHtml(custPhone)}</strong></div>
+                        <div>Modalidad: <strong>Retiro en Bodega (Sin delivery)</strong></div>
+                        ${custNote ? `<div>Nota: ${escapeHtml(custNote)}</div>` : ''}
+                    </div>
+                    <div class="space-y-1 border-b border-dashed border-gray-400 pb-2 mb-2">
+                        ${itemsSnapshot.map(i => `<div class="flex justify-between gap-2"><span>${i.qty}${i.isWeight ? 'Kg' : 'x'} ${escapeHtml(i.name)}</span><span>${formatBs(i.price * i.qty * rate)}</span></div>`).join('')}
+                    </div>
+                    <div class="text-right space-y-0.5 border-b border-dashed border-gray-400 pb-2 mb-2">
+                        <div>Total Bs: <strong>${formatBs(totalBs)}</strong></div>
+                        <div class="text-[10px]">Ref. USD: <strong>${formatUsd(totalUsd)}</strong> (BCV ${rate.toFixed(2)})</div>
+                    </div>
+                    <div>
+                        <div>Pago: <strong>Pago Móvil</strong></div>
+                        <div>Referencia PM: <strong>#${escapeHtml(pmRef)}</strong></div>
+                        ${pmIssuerBank ? `<div>Banco Emisor: <strong>${escapeHtml(pmIssuerBank)}</strong></div>` : ''}
+                        <div>Estado: <strong>Reservado — Por verificar en caja</strong></div>
+                        ${receiptImgSnapshot ? `<div class="mt-2"><button type="button" onclick="openReceiptImageModal('${escapeHtml(orderCode)}')" class="text-[#3483FA] underline font-sans font-bold cursor-pointer">Ver capture adjunto</button></div>` : ''}
+                    </div>
+                `;
+
+                document.getElementById('pm-reference-input').value = '';
+                document.getElementById('pm-issuer-bank-input').value = '';
+                clearPmReceiptUpload();
+                handlePmReferenceInput();
+                clearStoreCart(true);
+                document.getElementById('order-receipt-modal').classList.remove('hidden');
+
+                try {
+                    window.open(waUrl, '_blank', 'noopener,noreferrer');
+                } catch (e) {}
+            } finally {
+                isSubmittingOrder = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                }
+            }
         }
 
         function closeOrderReceiptModal() { document.getElementById('order-receipt-modal').classList.add('hidden'); }
@@ -2736,10 +2823,12 @@
             showStoreToast(`Pedido #${ord.code} anulado y stock repuesto`);
         }
 
-        function deleteCustomerOrder(orderCode) {
+        async function deleteCustomerOrder(orderCode) {
             const codeStr = String(orderCode || '');
             storeState.ordersHistory = (storeState.ordersHistory || []).filter(o => String(o.code) !== codeStr);
+            ensurePmRegistry();
             saveStoreState();
+            await fbDeleteOrder(codeStr);
             syncHeaderAndPaymentUI();
             openOrderHistoryModal();
             if (!document.getElementById('store-admin-modal')?.classList.contains('hidden')) {
@@ -2748,9 +2837,11 @@
             showStoreToast('Notificación eliminada');
         }
 
-        function clearCustomerOrdersHistory() {
+        async function clearCustomerOrdersHistory() {
             storeState.ordersHistory = [];
+            ensurePmRegistry();
             saveStoreState();
+            await fbClearAllOrders();
             syncHeaderAndPaymentUI();
             openOrderHistoryModal();
             if (!document.getElementById('store-admin-modal')?.classList.contains('hidden')) {
@@ -2774,6 +2865,7 @@
                         : (o.pmVerified
                             ? `<span class="bg-emerald-100 text-[#00A650] text-[10px] font-bold px-2 py-0.5 rounded-full">Verificado</span>`
                             : `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Por verificar</span>`);
+                    const safeCapture = sanitizeImageSrc(o.receiptImage);
                     return `
                         <div class="bg-[#F5F5F5] border border-gray-200 rounded-xl p-3 space-y-1.5">
                             <div class="flex justify-between items-center gap-2">
@@ -2793,13 +2885,18 @@
                             <div class="flex justify-between items-center pt-1 border-t border-gray-200 flex-wrap gap-2">
                                 <span class="font-mono-ticket font-bold text-[#00A650]">${formatBs(o.totalBs)} (${formatUsd(o.totalUsd)})</span>
                                 <div class="flex items-center gap-3">
-                                    ${o.receiptImage ? `<button type="button" onclick="openReceiptImageModal(${JSON.stringify(o.receiptImage)})" class="text-purple-600 font-semibold hover:underline cursor-pointer">Capture</button>` : ''}
-                                    <a href="${escapeHtml(o.clientWaUrl || o.waUrl)}" target="_blank" rel="noopener noreferrer" class="text-[#00A650] font-semibold hover:underline flex items-center gap-1">
-                                        <i class="fa-solid fa-file-invoice"></i> Factura
-                                    </a>
-                                    <a href="${escapeHtml(o.waUrl)}" target="_blank" rel="noopener noreferrer" class="text-[#3483FA] font-semibold hover:underline flex items-center gap-1">
-                                        <i class="fa-brands fa-whatsapp"></i> Bodega
-                                    </a>
+                                    ${safeCapture ? `<button type="button" onclick="openReceiptImageModal('${escapeHtml(o.code)}')" class="text-purple-600 font-semibold hover:underline cursor-pointer">Capture</button>` : ''}
+                                    ${(() => {
+                                        const links = buildOrderWhatsAppLinks(o, storeState.storeConfig);
+                                        return `
+                                            <a href="${escapeHtml(links.clientWaUrl)}" target="_blank" rel="noopener noreferrer" class="text-[#00A650] font-semibold hover:underline flex items-center gap-1">
+                                                <i class="fa-solid fa-file-invoice"></i> Factura
+                                            </a>
+                                            <a href="${escapeHtml(links.waUrl)}" target="_blank" rel="noopener noreferrer" class="text-[#3483FA] font-semibold hover:underline flex items-center gap-1">
+                                                <i class="fa-brands fa-whatsapp"></i> Bodega
+                                            </a>
+                                        `;
+                                    })()}
                                 </div>
                             </div>
                         </div>
@@ -2816,12 +2913,9 @@
 
         /* ==================== PANEL ADMINISTRADOR PROTEGIDO POR PIN ==================== */
         function openAdminPinPrompt() {
-            const currentPin = storeState.adminPin || '1234';
             const hint = document.getElementById('admin-pin-hint');
             if (hint) {
-                hint.textContent = currentPin === '1234'
-                    ? 'PIN inicial por defecto: 1234'
-                    : 'Ingresa tu PIN de seguridad de 4 dígitos';
+                hint.textContent = 'Acceso restringido • Ingresa tu PIN de 4 dígitos';
             }
             document.getElementById('admin-pin-input').value = '';
             document.getElementById('admin-pin-modal').classList.remove('hidden');
@@ -2829,17 +2923,9 @@
         }
         function closeAdminPinPrompt() { document.getElementById('admin-pin-modal').classList.add('hidden'); }
 
-        function resetAdminPinToDefault() {
-            storeState.adminPin = '1234';
-            saveStoreState();
-            fbSyncConfig();
-            document.getElementById('admin-pin-input').value = '1234';
-            showStoreToast('PIN restablecido a 1234');
-        }
-
         function verifyAdminPin() {
             const entered = (document.getElementById('admin-pin-input').value || '').trim();
-            if (entered !== (storeState.adminPin || '1234')) {
+            if (!/^\d{4}$/.test(entered) || entered !== String(storeState.adminPin || '1234')) {
                 return showStoreToast('PIN incorrecto', true);
             }
             closeAdminPinPrompt();
@@ -2853,6 +2939,18 @@
             const allCats = getAllSelectableCategoriesForForms();
             addSelect.innerHTML = allCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             if (allCats.includes(currentVal)) addSelect.value = currentVal;
+        }
+
+        function syncAdminAddStockStep() {
+            const unitSel = document.getElementById('adm-prod-unit');
+            const stockInp = document.getElementById('adm-prod-stock');
+            if (!unitSel || !stockInp) return;
+            const isKg = unitSel.value === 'kg';
+            stockInp.step = isKg ? '0.05' : '1';
+            const val = parseFloat(stockInp.value);
+            if (!isKg && Number.isFinite(val) && val > 0 && !Number.isInteger(val)) {
+                stockInp.value = String(Math.max(1, Math.round(val)));
+            }
         }
 
         function syncAdminAddPriceFromUsd() {
@@ -2879,7 +2977,7 @@
             document.getElementById('adm-store-name').value = cfg.name || 'Bodega Griselda';
             document.getElementById('adm-whatsapp-phone').value = cfg.phone || '';
             document.getElementById('adm-bcv-rate').value = (Number(storeState.exchangeRate) || 918.77).toFixed(2);
-            document.getElementById('adm-new-pin').value = pinVal;
+            document.getElementById('adm-new-pin').value = '';
             document.getElementById('adm-store-schedule').value = cfg.schedule || 'Lun - Dom: 7:30 AM - 8:30 PM';
             document.getElementById('adm-pm-bank').value = cfg.pmBank || '';
             document.getElementById('adm-pm-phone').value = cfg.pmPhone || '';
@@ -2899,6 +2997,7 @@
 
             syncHeaderAndPaymentUI();
             refreshAdminCategorySelects();
+            syncAdminAddStockStep();
             syncAdminAddPriceFromUsd();
             renderAdminProductsList();
             renderAdminOrdersList();
@@ -2910,7 +3009,7 @@
             const name = document.getElementById('adm-store-name').value.trim() || 'Bodega Griselda';
             const phone = document.getElementById('adm-whatsapp-phone').value.trim();
             const rate = parseFloat(document.getElementById('adm-bcv-rate').value);
-            const newPin = document.getElementById('adm-new-pin').value.trim();
+            const newPinInput = document.getElementById('adm-new-pin').value.trim();
             const schedule = document.getElementById('adm-store-schedule').value.trim() || 'Lun - Dom: 7:30 AM - 8:30 PM';
             const pmBank = document.getElementById('adm-pm-bank').value.trim();
             const pmPhone = document.getElementById('adm-pm-phone').value.trim();
@@ -2919,15 +3018,17 @@
             const syncUrl = document.getElementById('adm-pm-sync-url').value.trim();
 
             if (!rate || !Number.isFinite(rate) || rate <= 0) return showStoreToast('Ingresa una tasa BCV válida', true);
-            if (!/^\d{4}$/.test(newPin)) return showStoreToast('El PIN debe tener 4 dígitos numéricos', true);
+            if (newPinInput && !/^\d{4}$/.test(newPinInput)) return showStoreToast('El nuevo PIN debe tener 4 dígitos numéricos', true);
 
+            const effectivePin = newPinInput || storeState.adminPin || '1234';
             storeState.storeConfig = { ...storeState.storeConfig, name, phone, schedule, pmBank, pmPhone, pmId, address };
             storeState.exchangeRate = rate;
-            storeState.adminPin = newPin;
+            storeState.adminPin = effectivePin;
+            document.getElementById('adm-new-pin').value = '';
             setPmSyncUrl(syncUrl);
 
             const warnEl = document.getElementById('admin-default-pin-warning');
-            if (warnEl) warnEl.classList.toggle('hidden', newPin !== '1234');
+            if (warnEl) warnEl.classList.toggle('hidden', effectivePin !== '1234');
 
             saveStoreState();
             fbSyncConfig();
@@ -3050,7 +3151,12 @@
             } else if (field === 'unitType') {
                 p.unitType = val === 'kg' ? 'kg' : 'unit';
             } else if (field === 'image') {
-                p.image = String(val || '').trim();
+                const rawImg = String(val || '').trim();
+                const safeImg = sanitizeImageSrc(rawImg);
+                if (rawImg && !safeImg) {
+                    return showStoreToast('URL o imagen no válida (usa http/https o foto)', true);
+                }
+                p.image = safeImg;
             }
             const cartItem = cart.find(c => c.id === id);
             if (cartItem) {
@@ -3077,12 +3183,14 @@
                 price = Number((priceBs / rate).toFixed(4));
             }
             const stock = Math.max(0, parseFloat(document.getElementById('adm-prod-stock').value) || 0);
-            const image = document.getElementById('adm-prod-img').value.trim();
+            const rawImg = document.getElementById('adm-prod-img').value.trim();
+            const image = sanitizeImageSrc(rawImg);
 
             if (!name) return showStoreToast('Escribe el nombre del producto', true);
             if (!price || price <= 0) return showStoreToast('Ingresa un precio válido en USD o Bs.', true);
+            if (rawImg && !image) return showStoreToast('URL o imagen no válida', true);
 
-            const newProduct = { id: Date.now(), name, code: '', category, unitType, price, stock, image };
+            const newProduct = { id: Date.now() + Math.floor(Math.random() * 1000), name, code: '', category, unitType, price, stock, image };
             storeState.products.unshift(newProduct);
             saveStoreState();
             fbUpsertProduct(newProduct);
@@ -3220,6 +3328,7 @@
             listEl.innerHTML = orders.map(o => {
                 const isCancelled = Boolean(o.cancelled);
                 const isVer = Boolean(o.pmVerified);
+                const safeCapture = sanitizeImageSrc(o.receiptImage);
                 const badgeHtml = isCancelled
                     ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Anulado</span>`
                     : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isVer ? 'bg-emerald-100 text-[#00A650]' : 'bg-amber-100 text-amber-800'}">${isVer ? 'Verificado' : 'Por verificar'}</span>`;
@@ -3240,7 +3349,7 @@
                             <span class="text-[#00A650]">${formatBs(o.totalBs)} / ${formatUsd(o.totalUsd)}</span>
                             <div class="flex items-center gap-2 font-sans flex-wrap">
                                 <span class="text-[11px] font-mono-ticket">PM #${escapeHtml(o.pmRef || '-')}${o.pmIssuerBank ? ` (${escapeHtml(o.pmIssuerBank)})` : ''}</span>
-                                ${o.receiptImage ? `<button type="button" onclick="openReceiptImageModal(${JSON.stringify(o.receiptImage)})" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-purple-100 text-purple-800 hover:bg-purple-200 cursor-pointer">Capture</button>` : ''}
+                                ${safeCapture ? `<button type="button" onclick="openReceiptImageModal('${escapeHtml(o.code)}')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-purple-100 text-purple-800 hover:bg-purple-200 cursor-pointer">Capture</button>` : ''}
                                 ${!isCancelled ? `
                                     <button type="button" onclick="toggleOrderPmVerified(${JSON.stringify(o.code)})" class="text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition ${isVer ? 'bg-amber-100 text-amber-900 hover:bg-amber-200' : 'bg-[#00A650] text-white hover:bg-[#008f44]'}">
                                         ${isVer ? 'Marcar pendiente' : 'Verificar PM'}
@@ -3256,9 +3365,11 @@
             }).join('');
         }
 
-        function clearOrdersHistory() {
+        async function clearOrdersHistory() {
             storeState.ordersHistory = [];
+            ensurePmRegistry();
             saveStoreState();
+            await fbClearAllOrders();
             renderAdminOrdersList();
             syncHeaderAndPaymentUI();
             showStoreToast('Historial limpiado');
@@ -3316,7 +3427,7 @@
                             unitType: p.unitType === 'kg' || p.unitType === 'unit' ? p.unitType : (isWeightProduct(p) ? 'kg' : 'unit'),
                             price: Number(p.price) || 0,
                             stock: Number(p.stock) || 0,
-                            image: p.image || ''
+                            image: sanitizeImageSrc(p.image)
                         }));
                     }
                     loadCartFromStorage();
@@ -3388,8 +3499,8 @@
             closePagoMovilInfoModal,
             openAdminPinPrompt,
             closeAdminPinPrompt,
-            resetAdminPinToDefault,
             verifyAdminPin,
+            syncAdminAddStockStep,
             syncAdminAddPriceFromUsd,
             syncAdminAddPriceFromBs,
             openStoreAdminModal,
@@ -3411,6 +3522,30 @@
             saveAndConnectFirebaseFromAdmin,
             pushLocalStoreToFirebase,
             disconnectFirebaseFromAdmin
+        });
+
+        /* ==================== CERRAR MODALES CON ESCAPE ==================== */
+        window.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            const modalIds = [
+                'receipt-image-modal',
+                'admin-pin-modal',
+                'store-admin-modal',
+                'order-receipt-modal',
+                'pagomovil-info-modal',
+                'order-history-modal',
+                'weight-scale-modal',
+                'product-detail-modal',
+                'cart-checkout-modal',
+                'categories-selector-modal'
+            ];
+            for (const id of modalIds) {
+                const el = document.getElementById(id);
+                if (el && !el.classList.contains('hidden')) {
+                    el.classList.add('hidden');
+                    break;
+                }
+            }
         });
 
         /* ==================== INICIALIZACIÓN ==================== */
