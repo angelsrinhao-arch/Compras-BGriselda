@@ -832,7 +832,7 @@
     </div>
 
     <!-- TOAST DE NOTIFICACIÓN -->
-    <div id="store-toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-[80] bg-[#333333] text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap">
+    <div id="store-toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-[100] bg-[#333333] text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-semibold flex items-center gap-2 whitespace-nowrap">
         <i class="fa-solid fa-circle-check text-[#00A650]"></i>
         <span id="store-toast-msg">Listo</span>
     </div>
@@ -1175,9 +1175,9 @@
                     cancelled: Boolean(order.cancelled),
                     updatedAt: Date.now()
                 }, { merge: true });
-                await fbSyncConfig();
             } catch (e) {
                 console.warn('Error actualizando estado de orden en Firebase:', e);
+                showStoreToast('Guardado local; revisa permisos de Firebase', true);
             }
         }
 
@@ -2785,14 +2785,32 @@
 
         /* ==================== HISTORIAL, ANULACIÓN Y VERIFICACIÓN DE PEDIDOS ==================== */
         function toggleOrderPmVerified(orderCode) {
-            const codeStr = String(orderCode || '');
-            const ord = (storeState.ordersHistory || []).find(o => String(o.code) === codeStr);
-            if (!ord || ord.cancelled) return;
+            const targetCode = String(orderCode || '').trim().toUpperCase();
+            const ord = (storeState.ordersHistory || []).find(
+                o => String(o.code || '').trim().toUpperCase() === targetCode
+            );
+            if (!ord) {
+                showStoreToast('No se encontró el pedido para verificar', true);
+                return;
+            }
+            if (ord.cancelled) {
+                showStoreToast('El pedido está anulado', true);
+                return;
+            }
             ord.pmVerified = !Boolean(ord.pmVerified);
             saveStoreState();
-            fbUpdateOrderStatus(ord);
             renderAdminOrdersList();
-            showStoreToast(ord.pmVerified ? `Pago Móvil #${ord.pmRef} verificado` : `Pago Móvil #${ord.pmRef} marcado por verificar`);
+            if (typeof syncHeaderAndPaymentUI === 'function') {
+                syncHeaderAndPaymentUI();
+            }
+            if (fbConnected && fbDb) {
+                fbUpdateOrderStatus(ord).catch(() => {});
+            }
+            showStoreToast(
+                ord.pmVerified
+                    ? `Pago Móvil #${ord.pmRef || ord.code} verificado`
+                    : `Pago Móvil #${ord.pmRef || ord.code} marcado por verificar`
+            );
         }
 
         function cancelAndRestockOrder(orderCode) {
